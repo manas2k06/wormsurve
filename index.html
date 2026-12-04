@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WORMSURVE — The Queue Survival Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HOME SCREEN -->
+    <section id="home-screen" class="screen screen--active" aria-label="Home Screen">
+      <div class="home-card">
+        <div class="home-preview">
+          <canvas id="preview-canvas" width="280" height="120" aria-hidden="true"></canvas>
+        </div>
+        <h1 class="home-title">WORMSURVE</h1>
+        <p class="home-subtitle">THE QUEUE SURVIVAL GAME</p>
+        <p class="home-description">
+          Eat food, grow longer, avoid obstacles and survive as long as possible.
+        </p>
+        <div class="home-actions">
+          <button id="btn-play" class="btn btn--primary" type="button">PLAY GAME</button>
+          <button id="btn-how-to-play" class="btn btn--secondary" type="button">HOW TO PLAY</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW TO PLAY MODAL -->
+    <div id="how-to-play-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="how-to-play-title" hidden>
+      <div class="modal-backdrop" id="modal-backdrop"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="how-to-play-title" class="modal-title">HOW TO PLAY</h2>
+          <button id="btn-close-modal" class="icon-btn" type="button" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="guide-item">
+            <span class="guide-dot guide-dot--green"></span>
+            <div>
+              <strong>Move &amp; Survive</strong>
+              <p>Use <kbd>Arrow Keys</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to steer the worm. Avoid hitting arena borders, red walls, or your own body.</p>
+            </div>
+          </div>
+          <div class="guide-item">
+            <span class="guide-dot guide-dot--yellow"></span>
+            <div>
+              <strong>Eat Food &amp; Grow</strong>
+              <p>Collect golden food balls to grow longer. Each food ball spawns a new red obstacle wall in the arena.</p>
+            </div>
+          </div>
+          <div class="guide-item">
+            <span class="guide-dot guide-dot--red"></span>
+            <div>
+              <strong>Queue Mechanics (FIFO)</strong>
+              <p>Your worm's body is stored in a <strong>Queue</strong>. Every step enqueues a new head at the <code>REAR</code> and dequeues the oldest tail from the <code>FRONT</code>—unless you just ate food.</p>
+            </div>
+          </div>
+          <div class="guide-controls">
+            <span><kbd>Space</kbd> / <kbd>P</kbd> Pause</span>
+            <span><kbd>R</kbd> Restart</span>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-modal-play" class="btn btn--primary" type="button">PLAY GAME</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <section id="game-screen" class="screen" aria-label="Game Screen" hidden>
+      <div class="game-layout">
+        <!-- LEFT COLUMN: SQUARE ARENA -->
+        <div class="arena-column">
+          <div class="arena-topbar">
+            <span class="brand-mini">WORMSURVE</span>
+            <div class="arena-controls">
+              <button id="btn-pause" class="btn-mini" type="button" title="Pause / Resume (Space)">PAUSE</button>
+              <button id="btn-restart" class="btn-mini" type="button" title="Restart (R)">RESTART</button>
+              <button id="btn-menu" class="btn-mini" type="button">MENU</button>
+            </div>
+          </div>
+
+          <div class="arena-wrapper">
+            <canvas id="game-canvas" width="560" height="560"></canvas>
+
+            <!-- PAUSE OVERLAY -->
+            <div id="pause-overlay" class="overlay" hidden>
+              <div class="overlay-card">
+                <h2 class="overlay-title">PAUSED</h2>
+                <p class="overlay-sub">Press Space or P to resume</p>
+                <div class="overlay-actions">
+                  <button id="btn-resume" class="btn btn--primary" type="button">RESUME</button>
+                  <button id="btn-pause-menu" class="btn btn--secondary" type="button">MAIN MENU</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- GAME OVER OVERLAY -->
+            <div id="gameover-overlay" class="overlay" hidden>
+              <div class="overlay-card">
+                <h2 class="overlay-title overlay-title--danger">GAME OVER</h2>
+                <div class="gameover-stats">
+                  <div class="gameover-row">
+                    <span>Survival Time:</span>
+                    <strong id="go-time">00:00</strong>
+                  </div>
+                  <div class="gameover-row">
+                    <span>Balls Eaten:</span>
+                    <strong id="go-balls">00</strong>
+                  </div>
+                  <div class="gameover-row">
+                    <span>Final Length:</span>
+                    <strong id="go-length">00</strong>
+                  </div>
+                </div>
+                <div class="overlay-actions">
+                  <button id="btn-play-again" class="btn btn--primary" type="button">PLAY AGAIN</button>
+                  <button id="btn-go-menu" class="btn btn--secondary" type="button">MAIN MENU</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: STATS & QUEUE VISUALIZATION -->
+        <aside class="sidebar-column">
+          <!-- COMPACT STAT CARDS -->
+          <div class="stats-grid">
+            <div class="stat-card stat-card--neutral">
+              <span class="stat-label">TIME</span>
+              <span id="stat-time" class="stat-value">00:00</span>
+            </div>
+            <div class="stat-card stat-card--yellow">
+              <span class="stat-label">BALLS EATEN</span>
+              <span id="stat-balls" class="stat-value">0</span>
+            </div>
+            <div class="stat-card stat-card--green">
+              <span class="stat-label">LENGTH</span>
+              <span id="stat-length" class="stat-value">3</span>
+            </div>
+            <div class="stat-card stat-card--red">
+              <span class="stat-label">WALLS</span>
+              <span id="stat-walls" class="stat-value">0</span>
+            </div>
+          </div>
+
+          <!-- QUEUE VISUALIZATION -->
+          <div class="queue-panel">
+            <div class="panel-header">
+              <h2 class="panel-title">BODY QUEUE</h2>
+              <span id="queue-size-badge" class="panel-badge">SIZE: 3</span>
+            </div>
+
+            <div class="queue-track-wrapper">
+              <span class="queue-pointer queue-pointer--front">FRONT &rarr;</span>
+              <div id="queue-cells" class="queue-cells" aria-live="polite"></div>
+              <span class="queue-pointer queue-pointer--rear">&larr; REAR</span>
+            </div>
+
+            <div class="queue-latest">
+              <div class="op-badge op-badge--enqueue" id="op-latest-enqueue">
+                <span class="op-label">ENQUEUE:</span>
+                <span class="op-val" id="latest-enqueue-val">--</span>
+              </div>
+              <div class="op-badge op-badge--dequeue" id="op-latest-dequeue">
+                <span class="op-label">DEQUEUE:</span>
+                <span class="op-val" id="latest-dequeue-val">--</span>
+              </div>
+            </div>
+
+            <div class="queue-history-section">
+              <div class="history-title">OPERATION HISTORY</div>
+              <ul id="queue-history" class="queue-history"></ul>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <script src="queue.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
